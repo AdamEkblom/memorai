@@ -1,0 +1,14 @@
+{
+  "manifest_version": 2,
+  "name": "Memorai",
+  "version": "0.1.0",
+  "description": "Sends Wikipedia article URLs to the local Memorai daemon.",
+  "permissions": [
+    "tabs",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": false
+  }
+}
