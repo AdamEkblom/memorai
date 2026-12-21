@@ -17,11 +17,19 @@ def _get_conn() -> lb.AsyncConnection:
     if _conn is None:
         settings.graph_db_path.parent.mkdir(parents=True, exist_ok=True)
         _db = lb.Database(str(settings.graph_db_path))
+        try:
+            lb.Connection(_db).execute("LOAD EXTENSION FTS")
+        except Exception as exc:
+            logger.warning("Failed to load FTS: {}", exc)
+            lb.Connection(_db).execute("INSTALL FTS")
+            lb.Connection(_db).execute("LOAD EXTENSION FTS")
         _conn = lb.AsyncConnection(_db)
     return _conn
 
 
-async def execute(query: str, parameters: dict | None = None) -> lb.QueryResult | list[lb.QueryResult]:
+async def execute(
+    query: str, parameters: dict | None = None
+) -> lb.QueryResult | list[lb.QueryResult]:
     return await _get_conn().execute(query, parameters or {})
 
 

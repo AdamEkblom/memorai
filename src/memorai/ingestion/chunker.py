@@ -33,6 +33,9 @@ class Chunker:
         - Every sub-chunk after the first is prefixed with the last overlap
           words of the previous chunk (separated by " [...] ").
         - Overlap is NOT carried across section boundaries.
+
+        shortcut: a sub-chunk can exceed max_words by the overlap prefix, and a single
+        paragraph longer than max_words becomes one oversized chunk; upgrade in M2.5.
         """
         chunks: list[Chunk] = []
         pos = 0
@@ -40,7 +43,9 @@ class Chunker:
         for section in article.sections:
             path = section.heading_path
             if len(section.text.split()) <= self.max_words:
-                chunks.append(Chunk(text=section.text, position=pos, section_heading="/".join(path)))
+                chunks.append(
+                    Chunk(text=section.text, position=pos, section_heading="/".join(path))
+                )
                 pos += 1
             else:
                 paragraphs = _split_paragraphs(section.text)
@@ -52,7 +57,11 @@ class Chunker:
                     para_words = len(paragraph.split())
                     if buffer_words + para_words > self.max_words and buffer:
                         joined = " ".join(buffer)
-                        chunk_text = f"{_last_n_words(prev_text, self.overlap)} [...] {joined}" if prev_text else joined
+                        chunk_text = (
+                            f"{_last_n_words(prev_text, self.overlap)} [...] {joined}"
+                            if prev_text
+                            else joined
+                        )
                         prev_text = chunk_text
                         chunks.append(Chunk(chunk_text, pos, section_heading="/".join(path)))
                         pos += 1
@@ -64,7 +73,11 @@ class Chunker:
 
                 if buffer:
                     joined = " ".join(buffer)
-                    chunk_text = f"{_last_n_words(prev_text, self.overlap)} [...] {joined}" if prev_text else joined
+                    chunk_text = (
+                        f"{_last_n_words(prev_text, self.overlap)} [...] {joined}"
+                        if prev_text
+                        else joined
+                    )
                     chunks.append(Chunk(chunk_text, pos, section_heading="/".join(path)))
                     pos += 1
 

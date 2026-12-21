@@ -30,47 +30,69 @@ class TestIsWikiArticle:
 class TestBrowserMonitor:
     def test_callback_fires_for_new_article(self):
         fired = []
-        monitor = BrowserMonitor(callback=lambda app, url: fired.append((app, url)), poll_interval=0.05)
+        monitor = BrowserMonitor(
+            callback=lambda app, url: fired.append((app, url)), poll_interval=0.05
+        )
 
-        with patch("memorai.watcher.monitor.get_active_url",
-                   return_value=("Safari", "https://en.wikipedia.org/wiki/Hippocampus")):
+        with patch(
+            "memorai.watcher.monitor.get_active_url",
+            return_value=("Safari", "https://en.wikipedia.org/wiki/Hippocampus"),
+        ):
             monitor.start()
-            import time; time.sleep(0.15)
+            import time
+
+            time.sleep(0.15)
             monitor.stop()
 
         assert ("Safari", "https://en.wikipedia.org/wiki/Hippocampus") in fired
 
     def test_callback_fires_only_once_for_same_url(self):
         fired = []
-        monitor = BrowserMonitor(callback=lambda app, url: fired.append((app, url)), poll_interval=0.05)
+        monitor = BrowserMonitor(
+            callback=lambda app, url: fired.append((app, url)), poll_interval=0.05
+        )
 
-        with patch("memorai.watcher.monitor.get_active_url",
-                   return_value=("Safari", "https://en.wikipedia.org/wiki/Hippocampus")):
+        with patch(
+            "memorai.watcher.monitor.get_active_url",
+            return_value=("Safari", "https://en.wikipedia.org/wiki/Hippocampus"),
+        ):
             monitor.start()
-            import time; time.sleep(0.25)
+            import time
+
+            time.sleep(0.25)
             monitor.stop()
 
         assert fired.count(("Safari", "https://en.wikipedia.org/wiki/Hippocampus")) == 1
 
     def test_callback_does_not_fire_for_non_wikipedia(self):
         fired = []
-        monitor = BrowserMonitor(callback=lambda app, url: fired.append((app, url)), poll_interval=0.05)
+        monitor = BrowserMonitor(
+            callback=lambda app, url: fired.append((app, url)), poll_interval=0.05
+        )
 
-        with patch("memorai.watcher.monitor.get_active_url",
-                   return_value=("Safari", "https://www.google.com")):
+        with patch(
+            "memorai.watcher.monitor.get_active_url",
+            return_value=("Safari", "https://www.google.com"),
+        ):
             monitor.start()
-            import time; time.sleep(0.15)
+            import time
+
+            time.sleep(0.15)
             monitor.stop()
 
         assert fired == []
 
     def test_callback_does_not_fire_when_no_browser(self):
         fired = []
-        monitor = BrowserMonitor(callback=lambda app, url: fired.append((app, url)), poll_interval=0.05)
+        monitor = BrowserMonitor(
+            callback=lambda app, url: fired.append((app, url)), poll_interval=0.05
+        )
 
         with patch("memorai.watcher.monitor.get_active_url", return_value=None):
             monitor.start()
-            import time; time.sleep(0.15)
+            import time
+
+            time.sleep(0.15)
             monitor.stop()
 
         assert fired == []
