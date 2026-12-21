@@ -29,6 +29,8 @@ class Parser:
         for section in sections:
             path = parent_path + [section.title]
             if section.text.strip():
-                result.append(WikiSection(heading=section.title, text=section.text.strip(), heading_path=path))
+                result.append(
+                    WikiSection(heading=section.title, text=section.text.strip(), heading_path=path)
+                )
             result.extend(Parser._collect_sections(section.sections, path))
         return result

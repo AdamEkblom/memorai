@@ -4,20 +4,20 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from urllib.parse import urlparse
+from urllib.parse import ParseResult, urlparse
 
 from memorai.watcher.browser import get_active_url
 
 
-def _is_wiki_article(url: str) -> bool:
-    parsed = urlparse(url)
+def _is_wiki_article(url: str) -> str | bool:
+    parsed: ParseResult = urlparse(url)
     if not parsed.netloc.endswith(".wikipedia.org"):
         return False
-    parts = parsed.path.split("/")
+    parts: list[str] = parsed.path.split("/")
     if len(parts) < 3 or parts[1] != "wiki":
         return False
-    article = parts[2]
-    excluded = {
+    article: str = parts[2]
+    excluded: set[str] = {
         "Special:",
         "Talk:",
         "Help:",
@@ -67,13 +67,16 @@ class BrowserMonitor:
     def _run(self) -> None:
         """Polling loop — runs in the background thread."""
         while not self._stop_event.is_set():
-            result = get_active_url()
+            result: tuple[str,str] | None = get_active_url()
             if result is None:
                 self._stop_event.wait(self._poll_interval)
                 continue
+            app_name:str
+            url:str
             app_name, url = result
             if url and _is_wiki_article(url) and url not in self._seen:
                 self._seen.add(url)
                 if not self._is_already_enrolled(url):
                     self._callback(app_name, url)
             self._stop_event.wait(self._poll_interval)
+

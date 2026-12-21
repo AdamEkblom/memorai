@@ -27,7 +27,9 @@ class Downloader:
             raise ArticleNotFoundError(f"'{title}' does not exist on Wikipedia")
 
         if any("disambiguation" in cat.lower() for cat in page.categories):
-            raise ArticleNotFoundError(f"'{title}' is a disambiguation page — enroll a specific article instead")
+            raise ArticleNotFoundError(
+                f"'{title}' is a disambiguation page — enroll a specific article instead"
+            )
 
         return page
 

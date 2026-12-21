@@ -7,8 +7,7 @@ SCHEMA_DDL: list[str] = [
         title STRING,
         summary STRING,
         enrolled_at STRING,
-        expires_at STRING,
-        embedding FLOAT[512]
+        expires_at STRING
     )""",
     """CREATE NODE TABLE IF NOT EXISTS Chunk(
         id STRING PRIMARY KEY,
@@ -17,21 +16,37 @@ SCHEMA_DDL: list[str] = [
         section_heading STRING,
         position INT64,
         word_count INT64,
-        embedding FLOAT[512]
+        embedding FLOAT[384],
+        retrieved BOOLEAN,
+        day_idx INT64
     )""",
     """CREATE NODE TABLE IF NOT EXISTS Image(
         id STRING PRIMARY KEY,
         article_id STRING,
         url STRING,
-        local_path STRING,
-        embedding FLOAT[512]
+        local_path STRING
     )""",
     "CREATE REL TABLE IF NOT EXISTS HAS_CHUNK(FROM Article TO Chunk)",
     "CREATE REL TABLE IF NOT EXISTS HAS_IMAGE(FROM Article TO Image)",
 ]
 
 # No IF NOT EXISTS variant for CALL — driver.ensure_schema() wraps this in try/except
-CHUNK_FTS_INDEX = "CALL CREATE_FTS_INDEX('Chunk', 'chunk_text_fts', ['text'])"
+CHUNK_FTS_INDEX = """
+CALL CREATE_FTS_INDEX('Chunk', 'chunk_text_index', ['section_heading', 'text'])"""
+
+QUERY_FTS_INDEX = """
+CALL QUERY_FTS_INDEX('Chunk', 'chunk_text_index', $query)
+WITH node, score
+WHERE node.article_id = $article_id
+RETURN
+node.id AS source_chunk_id,
+node.section_heading AS section_heading,
+node.text AS text,
+score
+
+ORDER BY score DESC
+LIMIT $k
+"""
 
 UPSERT_ARTICLE = """
 MERGE (a:Article {id: $id})
@@ -39,8 +54,7 @@ SET a.url = $url,
     a.title = $title,
     a.summary = $summary,
     a.enrolled_at = $enrolled_at,
-    a.expires_at = $expires_at,
-    a.embedding = null
+    a.expires_at = $expires_at
 RETURN a.id AS id
 """
 
@@ -53,7 +67,9 @@ CREATE (c:Chunk {
     section_heading: $section_heading,
     position: $position,
     word_count: $word_count,
-    embedding: null
+    embedding: null,
+    retrieved: FALSE,
+    day_idx: -1
 })
 CREATE (a)-[:HAS_CHUNK]->(c)
 """
@@ -64,8 +80,7 @@ CREATE (i:Image {
     id: $id,
     article_id: $article_id,
     url: $url,
-    local_path: null,
-    embedding: null
+    local_path: null
 })
 CREATE (a)-[:HAS_IMAGE]->(i)
 """
@@ -88,5 +103,5 @@ MATCH (c:Chunk {article_id: $article_id})
 WITH c, array_cosine_similarity(c.embedding, $query_embedding) AS similarity
 ORDER BY similarity DESC
 LIMIT $k
-RETURN c.text, c.section_heading, similarity
+RETURN c.id, c.text, c.section_heading, similarity
 """

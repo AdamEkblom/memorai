@@ -34,9 +34,6 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b'{"status": "ok"}')
 
-    def log_message(self, _format: str, *_args: object) -> None:
-        pass  # suppress default request logging
-
 
 class IngestServer:
     def __init__(

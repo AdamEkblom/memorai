@@ -16,7 +16,7 @@ _BROWSER_SCRIPTS: dict[str, str] = {
 }
 
 # AppleScript that returns the name of the frontmost application.
-_FRONTMOST_APP_SCRIPT = (
+_FRONTMOST_APP_SCRIPT: str = (
     'tell application "System Events" to get name of first process whose frontmost is true'
 )
 
@@ -24,7 +24,7 @@ _FRONTMOST_APP_SCRIPT = (
 def _run_script(script: str) -> str | None:
     """Run an osascript one-liner and return stdout, or None on any error."""
     try:
-        result = subprocess.run(
+        result: subprocess.CompletedProcess[str] = subprocess.run(
             ["osascript", "-e", script],
             capture_output=True,
             text=True,
@@ -46,11 +46,11 @@ def get_active_url() -> tuple[str, str] | None:
     - The browser has no open window
     - macOS Automation permission has not been granted
     """
-    app_name = _run_script(_FRONTMOST_APP_SCRIPT)
+    app_name: str | None = _run_script(_FRONTMOST_APP_SCRIPT)
     if app_name is None:
         return None
 
-    script = _BROWSER_SCRIPTS.get(app_name)
+    script: str | None = _BROWSER_SCRIPTS.get(app_name)
     if script is None:
         # Frontmost app is not a browser we support — not an error
         return None
@@ -58,4 +58,7 @@ def get_active_url() -> tuple[str, str] | None:
     if not script:
         # entry is still empty — browser not yet implemented
         return None
-    return (app_name, _run_script(script))
+    osascript: str | None = _run_script(script)
+    if not osascript:
+        return None
+    return app_name, osascript
